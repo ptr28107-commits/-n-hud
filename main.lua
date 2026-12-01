@@ -55,15 +55,6 @@ local function getHum()
     return c:FindFirstChildOfClass("Humanoid")
 end
 
-local keybinds = {}
-local function bindKey(key, action) keybinds[key] = action end
-
-UserInput.InputBegan:Connect(function(input, gpe)
-    if gpe then return end
-    local fn = keybinds[input.KeyCode]
-    if fn then fn() end
-end)
-
 -- ===================== BLOCK FRUIT =====================
 local blockFruit = false
 local blockedPrompts = {}
@@ -73,12 +64,15 @@ local function isFruitName(n)
     return n:find("fruit") or n:find("devil")
 end
 
-RunService.Heartbeat:Connect(function()
-    if not blockFruit then return end
-    for _, o in ipairs(workspace:GetDescendants()) do
-        if o:IsA("ProximityPrompt") and isFruitName(o.Parent.Name) and o.Enabled then
-            o.Enabled = false
-            blockedPrompts[o] = true
+task.spawn(function()
+    while task.wait(1) do
+        if blockFruit then
+            for _, o in ipairs(workspace:GetDescendants()) do
+                if o:IsA("ProximityPrompt") and isFruitName(o.Parent.Name) and o.Enabled then
+                    o.Enabled = false
+                    blockedPrompts[o] = true
+                end
+            end
         end
     end
 end)
@@ -118,25 +112,27 @@ local function makeBillboard(obj, text, color, offset)
     return bb
 end
 
-RunService.Heartbeat:Connect(function()
-    if not fruitEsp then
-        for _, bb in pairs(fruitGuis) do
-            if bb and bb.Parent then bb:Destroy() end
+task.spawn(function()
+    while task.wait(1) do
+        if not fruitEsp then
+            for _, bb in pairs(fruitGuis) do
+                if bb and bb.Parent then bb:Destroy() end
+            end
+            fruitGuis = {}
+            continue
         end
-        fruitGuis = {}
-        return
-    end
-    for _, o in ipairs(workspace:GetDescendants()) do
-        if isGroundFruit(o) and not fruitGuis[o] then
-            pcall(function()
-                fruitGuis[o] = makeBillboard(o, o.Name, Color3.fromRGB(255, 210, 60))
-            end)
+        for _, o in ipairs(workspace:GetDescendants()) do
+            if isGroundFruit(o) and not fruitGuis[o] then
+                pcall(function()
+                    fruitGuis[o] = makeBillboard(o, o.Name, Color3.fromRGB(255, 210, 60))
+                end)
+            end
         end
-    end
-    for f, bb in pairs(fruitGuis) do
-        if not f or not f.Parent then
-            if bb and bb.Parent then bb:Destroy() end
-            fruitGuis[f] = nil
+        for f, bb in pairs(fruitGuis) do
+            if not f or not f.Parent then
+                if bb and bb.Parent then bb:Destroy() end
+                fruitGuis[f] = nil
+            end
         end
     end
 end)
@@ -151,43 +147,47 @@ local function isChest(o)
     return n:find("chest") and not o:IsA("Tool")
 end
 
-RunService.Heartbeat:Connect(function()
-    if not chestEsp then
-        for _, bb in pairs(chestGuis) do
-            if bb and bb.Parent then bb:Destroy() end
+task.spawn(function()
+    while task.wait(1) do
+        if not chestEsp then
+            for _, bb in pairs(chestGuis) do
+                if bb and bb.Parent then bb:Destroy() end
+            end
+            chestGuis = {}
+            continue
         end
-        chestGuis = {}
-        return
-    end
-    for _, o in ipairs(workspace:GetDescendants()) do
-        if isChest(o) and not chestGuis[o] then
-            pcall(function()
-                chestGuis[o] = makeBillboard(o, "CHEST", Color3.fromRGB(0, 220, 255))
-            end)
+        for _, o in ipairs(workspace:GetDescendants()) do
+            if isChest(o) and not chestGuis[o] then
+                pcall(function()
+                    chestGuis[o] = makeBillboard(o, "CHEST", Color3.fromRGB(0, 220, 255))
+                end)
+            end
         end
-    end
-    for c, bb in pairs(chestGuis) do
-        if not c or not c.Parent then
-            if bb and bb.Parent then bb:Destroy() end
-            chestGuis[c] = nil
+        for c, bb in pairs(chestGuis) do
+            if not c or not c.Parent then
+                if bb and bb.Parent then bb:Destroy() end
+                chestGuis[c] = nil
+            end
         end
     end
 end)
 
 task.spawn(function()
     while task.wait(0.5) do
-        if not autoCollect then continue end
-        local hrp = getHRP()
-        if not hrp then continue end
-        for _, o in ipairs(workspace:GetDescendants()) do
-            if (o:IsA("MeshPart") or o:IsA("Part")) and o.Parent ~= player.Character then
-                local n = o.Name:lower()
-                if n:find("drop") or n:find("reward") or n:find("coin") then
-                    pcall(function()
-                        if (o.Position - hrp.Position).Magnitude < 200 then
-                            o.CFrame = hrp.CFrame
+        if autoCollect then
+            local hrp = getHRP()
+            if hrp then
+                for _, o in ipairs(workspace:GetDescendants()) do
+                    if (o:IsA("MeshPart") or o:IsA("Part")) and o.Parent ~= player.Character then
+                        local n = o.Name:lower()
+                        if n:find("drop") or n:find("reward") or n:find("coin") then
+                            pcall(function()
+                                if (o.Position - hrp.Position).Magnitude < 200 then
+                                    o.CFrame = hrp.CFrame
+                                end
+                            end)
                         end
-                    end)
+                    end
                 end
             end
         end
